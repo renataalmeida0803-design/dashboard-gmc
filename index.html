@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Investimentos - GMC</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* NOVA SEÇÃO DE OVERVIEW */
+        .overview-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .client-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .client-avatar {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 24px;
+            color: white;
+        }
+
+        .client-info h2 {
+            font-size: 24px;
+            color: #1a1a2e;
+            margin-bottom: 5px;
+        }
+
+        .client-info p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .overview-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #1a1a2e;
+        }
+
+        .stat-change {
+            font-size: 16px;
+            margin-top: 5px;
+        }
+
+        .stat-change.positive {
+            color: #22c55e;
+        }
+
+        .period-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+
+        .allocation-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .allocation-table {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .allocation-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .allocation-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .allocation-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .allocation-value {
+            font-weight: bold;
+            color: #1a1a2e;
+        }
+
+        .allocation-percent {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .allocation-return {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .allocation-return.positive {
+            color: #22c55e;
+        }
+
+        /* DASHBOARD PRINCIPAL */
+        .dashboard-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .dashboard-title {
+            font-size: 24px;
+            color: #1a1a2e;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .export-btn {
+            background: #22c55e;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+
+        .export-btn:hover {
+            background: #16a34a;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(34, 197, 94, 0.3);
+        }
+
+        /* Cards de métricas */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            padding: 20px;
+            border-radius: 10px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100px;
+            height: 100px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+            transform: translate(30%, -30%);
+        }
+
+        .metric-card.blue {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        }
+
+        .metric-card.green {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+        }
+
+        .metric-card.purple {
+            background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);
+        }
+
+        .metric-card.orange {
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+        }
+
+        .metric-icon {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .metric-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .metric-detail {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+        }
+
+        .tab.active {
+            color: #3b82f6;
+            border-bottom-color: #3b82f6;
+        }
+
+        .tab:hover {
+            color: #3b82f6;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Tabela */
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        thead {
+            background: #1a1a2e;
+            color: white;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 13px;
+        }
+
+        th {
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 11px;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .positive {
+            color: #22c55e;
+            font-weight: 600;
+        }
+
+        .negative {
+            color: #ef4444;
+            font-weight: 600;
+        }
+
+        .rating-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            display: inline-block;
+        }
+
+        .rating-aaa { background: #22c55e; color: white; }
+        .rating-aa { background: #10b981; color: white; }
+        .rating-a { background: #fbbf24; color: white; }
+        .rating-bbb { background: #fb923c; color: white; }
+
+        .tipo-tag {
+            background: #e0e7ff;
+            color: #4f46e5;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .month-return {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .month-percent {
+            font-weight: 600;
+        }
+
+        .month-value {
+            font-size: 10px;
+            color: #666;
+        }
+
+        /* Top Posições */
+        .top-positions {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .position-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .position-info h4 {
+            color: #1a1a2e;
+            margin-bottom: 5px;
+        }
+
+        .position-info p {
+            color: #666;
+            font-size: 13px;
+        }
+
+        .position-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #3b82f6;
+        }
+
+        /* Cupons */
+        .cupons-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .cupom-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .cupom-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .cupom-icon {
+            width: 40px;
+            height: 40px;
+            background: #e0f2fe;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #3b82f6;
+            font-weight: bold;
+        }
+
+        .cupom-details h5 {
+            color: #1a1a2e;
+            margin-bottom: 3px;
+            font-size: 14px;
+        }
+
+        .cupom-details p {
+            color: #666;
+            font-size: 12px;
+        }
+
+        .cupom-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #22c55e;
+        }
+
+        /* Evolução Mensal */
+        .evolucao-header {
+            background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .evolucao-header h3 {
+            margin-bottom: 5px;
+        }
+
+        .evolucao-header p {
+            opacity: 0.9;
+            font-size: 13px;
+        }
+
+        .evolucao-table {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .best-month, .worst-month {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+
+        .best-month {
+            background: #dcfce7;
+            border-left: 4px solid #22c55e;
+        }
+
+        .worst-month {
+            background: #fef3c7;
+            border-left: 4px solid #fbbf24;
+        }
+
+        @media (max-width: 1024px) {
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .overview-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .allocation-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- SEÇÃO DE OVERVIEW -->
+        <div class="overview-section">
+            <div class="client-header">
+                <div class="client-avatar">GMC</div>
+                <div class="client-info">
+                    <h2>Guaciara Maria Costa</h2>
+                    <p>Carteira de Investimentos</p>
+                </div>
+            </div>
+
+            <div class="overview-stats">
+                <div class="stat-card">
+                    <div class="stat-label">Patrimônio em 30/09/2025</div>
+                    <div class="stat-value">R$ 3.619.338,38</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Resultado (Setembro)</div>
+                    <div class="stat-value">R$ 33.731,88</div>
+                    <div class="stat-change positive">+0,94% ↑</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Retorno Acumulado 2025</div>
+                    <div class="stat-value">R$ 667.734,25</div>
+                    <div class="stat-change positive">+10,85% ↑</div>
+                </div>
+            </div>
+
+            <div class="period-selector">
+                <span>📅 Período: Abril - Setembro 2025</span>
+            </div>
+
+            <div class="allocation-section">
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #1a1a2e;">Alocação Patrimonial</h3>
+                    <div class="chart-container">
+                        <canvas id="allocationChart"></canvas>
+                    </div>
+                </div>
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #1a1a2e;">Detalhamento por Categoria</h3>
+                    <div class="allocation-table">
+                        <div class="allocation-row">
+                            <div class="allocation-label">
+                                <div class="allocation-color" style="background: #3b82f6;"></div>
+                                <span>Pré-fixado</span>
+                            </div>
+                            <div style="text-align: right;">
+                                <div class="allocation-value">R$ 1.577.504,13</div>
+                                <div class="allocation-percent">43,6%</div>
+                                <div class="allocation-return positive">+R$ 304.988,19 (24,0%)</div>
+                            </div>
+                        </div>
+                        <div class="allocation-row">
+                            <div class="allocation-label">
+                                <div class="allocation-color" style="background: #10b981;"></div>
+                                <span>Inflação</span>
+                            </div>
+                            <div style="text-align: right;">
+                                <div class="allocation-value">R$ 1.231.643,09</div>
+                                <div class="allocation-percent">34,0%</div>
+                                <div class="allocation-return positive">+R$ 149.813,99 (13,9%)</div>
+                            </div>
+                        </div>
+                        <div class="allocation-row">
+                            <div class="allocation-label">
+                                <div class="allocation-color" style="background: #8b5cf6;"></div>
+                                <span>Pós-fixado</span>
+                            </div>
+                            <div style="text-align: right;">
+                                <div class="allocation-value">R$ 656.235,45</div>
+                                <div class="allocation-percent">18,1%</div>
+                                <div class="allocation-return positive">+R$ 160.860,88 (32,4%)</div>
+                            </div>
+                        </div>
+                        <div class="allocation-row">
+                            <div class="allocation-label">
+                                <div class="allocation-color" style="background: #f59e0b;"></div>
+                                <span>Previdência</span>
+                            </div>
+                            <div style="text-align: right;">
+                                <div class="allocation-value">R$ 153.920,43</div>
+                                <div class="allocation-percent">4,3%</div>
+                                <div class="allocation-return positive">+R$ 52.273,43 (51,4%)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DASHBOARD PRINCIPAL -->
+        <div class="dashboard-section">
+            <div class="dashboard-header">
+                <div class="dashboard-title">
+                    <span>📊</span>
+                    <span>Dashboard Atualizado - Setembro 2025</span>
+                </div>
+                <button class="export-btn" onclick="exportToExcel()">
+                    <span>📥</span>
+                    <span>Exportar Excel</span>
+                </button>
+            </div>
+
+            <p style="color: #666; font-size: 13px; margin-bottom: 20px;">
+                Posição: 30/09/2025 | Com Ratings Corrigidos e Novos Ativos
+            </p>
+
+            <!-- Cards de Métricas -->
+            <div class="metrics-grid">
+                <div class="metric-card blue">
+                    <div class="metric-icon">💰</div>
+                    <div class="metric-label">Patrimônio Líquido</div>
+                    <div class="metric-value">R$ 3.619.338,38</div>
+                    <div class="metric-detail">30/09</div>
+                </div>
+                <div class="metric-card green">
+                    <div class="metric-icon">📈</div>
+                    <div class="metric-label">Performance Mês</div>
+                    <div class="metric-value">0.94%</div>
+                    <div class="metric-detail">vs CDI: 1.24% | 77% CDI</div>
+                </div>
+                <div class="metric-card purple">
+                    <div class="metric-icon">📅</div>
+                    <div class="metric-label">Performance Anual</div>
+                    <div class="metric-value">10.85%</div>
+                    <div class="metric-detail">vs CDI: 13.30% | 81.6%</div>
+                </div>
+                <div class="metric-card orange">
+                    <div class="metric-icon">🎯</div>
+                    <div class="metric-label">Ganho no Ano</div>
+                    <div class="metric-value">R$ 667.734,25</div>
+                    <div class="metric-detail">+29.09%</div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab active" onclick="openTab(event, 'visao-geral')">📊 Melhores e Piores</button>
+                <button class="tab" onclick="openTab(event, 'todos-ativos')">📋 Todos os Ativos</button>
+                <button class="tab" onclick="openTab(event, 'cupons')">💰 Cupons Recebidos</button>
+                <button class="tab" onclick="openTab(event, 'evolucao')">📈 Evolução Mensal</button>
+            </div>
+
+            <!-- Tab: Visão Geral -->
+            <div id="visao-geral" class="tab-content active">
+                <h3 style="color: #22c55e; margin-bottom: 20px;">🏆 Top 5 Melhores Performances do Mês (Setembro)</h3>
+                <div class="top-positions" id="bestPerformers">
+                    <!-- Gerado dinamicamente por JavaScript -->
+                </div>
+
+                <h3 style="color: #ef4444; margin-bottom: 20px; margin-top: 40px;">📉 Top 5 Piores Performances do Mês (Setembro)</h3>
+                <div class="top-positions" id="worstPerformers">
+                    <!-- Gerado dinamicamente por JavaScript -->
+                </div>
+            </div>
+
+            <!-- Tab: Todos os Ativos -->
+            <div id="todos-ativos" class="tab-content">
+                <div class="table-container">
+                    <table id="portfolioTable">
+                        <thead>
+                            <tr>
+                                <th>Ativo</th>
+                                <th>Tipo</th>
+                                <th>Rating</th>
+                                <th>Taxa</th>
+                                <th>Venc</th>
+                                <th>Saldo</th>
+                                <th>Ganho</th>
+                                <th>Jan%</th>
+                                <th>Fev%</th>
+                                <th>Mar%</th>
+                                <th>Abr%</th>
+                                <th>Mai%</th>
+                                <th>Jun%</th>
+                                <th>Jul%</th>
+                                <th>Ago%</th>
+                                <th>Set%</th>
+                                <th>Out%</th>
+                                <th>Nov%</th>
+                                <th>Dez%</th>
+                                <th>FGC</th>
+                            </tr>
+                        </thead>
+                        <tbody id="portfolioBody">
+                            <!-- Dados inseridos por JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab: Cupons Recebidos -->
+            <div id="cupons" class="tab-content">
+                <h3 style="color: #1a1a2e; margin-bottom: 20px;">💰 Últimos Cupons Recebidos</h3>
+                <div class="cupons-list" id="cuponsList">
+                    <!-- Dados inseridos por JavaScript -->
+                </div>
+            </div>
+
+            <!-- Tab: Evolução Mensal -->
+            <div id="evolucao" class="tab-content">
+                <div class="evolucao-header">
+                    <h3>📊 Evolução Mensal vs Benchmark</h3>
+                    <p>Performance Abril a Setembro 2025</p>
+                </div>
+                <div class="evolucao-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Mês</th>
+                                <th>Portfolio</th>
+                                <th>CDI</th>
+                                <th>% do CDI</th>
+                                <th>Diferença</th>
+                            </tr>
+                        </thead>
+                        <tbody id="evolucaoBody">
+                            <!-- Dados inseridos por JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="best-month">
+                    <strong>Melhor Mês:</strong> ABR: 1.20% | 113% do CDI
+                </div>
+                <div class="worst-month">
+                    <strong>Pior Mês:</strong> JUN: 0.77% | 70.0% do CDI
+                </div>
+                <div style="margin-top: 20px; padding: 15px; background: #e0f2fe; border-radius: 8px;">
+                    <strong>Média > CDI:</strong> 2 de 6
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Portfolio Data - Atualização Mensal
+        // Para adicionar novo mês: adicione a propriedade correspondente (ex: out, nov, dez)
+        const portfolioData = [
+            {ativo: "REDE DOR - CRI", tipo: "Inflação", rating: "A-", taxa: "IPCA+6.13%", vencimento: 2038, saldo: 248771.78, ganho: 15276.43, jan: null, fev: null, mar: null, abr: 0.83, mai: 0.31, jun: 0.31, jul: 0.31, ago: 0.31, set: 0.31, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "CSN MINERAÇÃO - Debênture", tipo: "Inflação", rating: "A", taxa: "IPCA+6.38%", vencimento: 2032, saldo: 112239.71, ganho: 18831.71, jan: null, fev: null, mar: null, abr: 1.17, mai: 0.91, jun: 0.91, jul: 0.91, ago: 0.91, set: 0.91, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "BRAVA ENERGIA - Debênture IPCA", tipo: "Inflação", rating: "BBB+", taxa: "IPCA+9.46%", vencimento: 2029, saldo: 114600.12, ganho: 13498.96, jan: null, fev: null, mar: null, abr: 1.45, mai: 1.21, jun: 1.21, jul: 1.21, ago: 1.21, set: 1.21, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "CEMIG - Debênture", tipo: "Inflação", rating: "AA-", taxa: "IPCA+8.96%", vencimento: 2026, saldo: 62226.08, ganho: 17704.94, jan: null, fev: null, mar: null, abr: 0.67, mai: 0.14, jun: 0.14, jul: 0.14, ago: 0.14, set: 0.14, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "VALE - Debênture IGP-M", tipo: "Inflação", rating: "AA", taxa: "IGP-M", vencimento: 2029, saldo: 228888.95, ganho: 39361.95, jan: null, fev: null, mar: null, abr: 2.89, mai: 0.41, jun: 0.41, jul: 0.41, ago: 0.41, set: 0.41, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "TESOURO IPCA+ 2045", tipo: "Inflação", rating: "AAA", taxa: "IPCA+5.93%", vencimento: 2045, saldo: 98348.94, ganho: 17488.34, jan: null, fev: null, mar: null, abr: 0.93, mai: 0.69, jun: 0.69, jul: 0.69, ago: 0.69, set: 0.69, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "BRF - CRA", tipo: "Inflação", rating: "A", taxa: "IPCA+7.08%", vencimento: 2045, saldo: 173122.40, ganho: 6467.40, jan: null, fev: null, mar: null, abr: 0, mai: 0.45, jun: 0.45, jul: 0.45, ago: 0.45, set: 0.45, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "GRUPO CEREAL - CRA", tipo: "Inflação", rating: "BBB", taxa: "IPCA+7.08%", vencimento: 2026, saldo: 83011.54, ganho: 2346.29, jan: null, fev: null, mar: null, abr: 1.24, mai: 0.98, jun: 0.98, jul: 0.98, ago: 0.98, set: 0.98, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "BANCO - CRA", tipo: "Inflação", rating: "BBB+", taxa: "IPCA+6.61%", vencimento: 2032, saldo: 81831.03, ganho: 2810.93, jan: null, fev: null, mar: null, abr: 1.16, mai: 0.92, jun: 0.92, jul: 0.92, ago: 0.92, set: 0.92, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "ELDORADO CELULOSE - CRA", tipo: "Inflação", rating: "A", taxa: "IPCA+6.28%", vencimento: 2027, saldo: 128550.28, ganho: 14497.99, jan: null, fev: null, mar: null, abr: 1.41, mai: 0.88, jun: 0.88, jul: 0.88, ago: 0.88, set: 0.88, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "BTG TESOURO SELIC PREV", tipo: "Previdência", rating: "AA", taxa: "CDI", vencimento: "", saldo: 79140.59, ganho: 26918.43, jan: null, fev: null, mar: null, abr: 1.05, mai: 1.23, jun: 1.23, jul: 1.23, ago: 1.23, set: 1.23, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "BTG CRED CORP II PREV", tipo: "Previdência", rating: "AA", taxa: "CDI", vencimento: "", saldo: 74779.84, ganho: 25355.00, jan: null, fev: null, mar: null, abr: 1.06, mai: 1.12, jun: 1.12, jul: 1.12, ago: 1.12, set: 1.12, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "BANCO BTG PACTUAL - CDB", tipo: "Pós-fixado", rating: "AAA", taxa: "100%", vencimento: 2026, saldo: 16843.12, ganho: 1694.83, jan: null, fev: null, mar: null, abr: 1.06, mai: 1.22, jun: 1.10, jul: 1.28, ago: 1.16, set: 1.22, out: null, nov: null, dez: null, fgc: "✓"},
+            {ativo: "KALLAS - CRI", tipo: "Pós-fixado", rating: "BBB", taxa: "CDI", vencimento: 2029, saldo: 74704.72, ganho: 18705.72, jan: null, fev: null, mar: null, abr: 1.44, mai: 1.67, jun: 1.67, jul: 1.67, ago: 1.67, set: 1.67, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "BRB - LFSN", tipo: "Pós-fixado", rating: "AAA", taxa: "124%", vencimento: 2031, saldo: 343767.18, ganho: 43767.18, jan: null, fev: null, mar: null, abr: 1.31, mai: 1.51, jun: 1.51, jul: 1.51, ago: 1.51, set: 1.51, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "BANCO MASTER - CDB 15%", tipo: "Pré-fixado", rating: "BBB", taxa: "15.00%", vencimento: 2027, saldo: 168623.77, ganho: 18623.77, jan: null, fev: null, mar: null, abr: 1.12, mai: 1.23, jun: 1.23, jul: 1.23, ago: 1.23, set: 1.23, out: null, nov: null, dez: null, fgc: "✓"},
+            {ativo: "BANCO DIGIMAIS - CDB", tipo: "Pré-fixado", rating: "A-", taxa: "18.63%", vencimento: 2025, saldo: 259755.33, ganho: 100075.38, jan: null, fev: null, mar: null, abr: 0.80, mai: 0.88, jun: 0.88, jul: 0.88, ago: 0.88, set: 0.88, out: null, nov: null, dez: null, fgc: "✓"},
+            {ativo: "NOVO BANCO CONTINENTAL - CDB", tipo: "Pré-fixado", rating: "BBB+", taxa: "9.48%", vencimento: 2025, saldo: 76946.18, ganho: 26946.18, jan: null, fev: null, mar: null, abr: 0.72, mai: 0.80, jun: 0.80, jul: 0.80, ago: 0.80, set: 0.80, out: null, nov: null, dez: null, fgc: "✓"},
+            {ativo: "BANCO PAN - CDB", tipo: "Pré-fixado", rating: "A-", taxa: "9.28%", vencimento: 2026, saldo: 57779.94, ganho: 37779.94, jan: null, fev: null, mar: null, abr: 0.70, mai: 0.77, jun: 0.77, jul: 0.77, ago: 0.77, set: 0.77, out: null, nov: null, dez: null, fgc: "✓"},
+            {ativo: "BANCO MASTER - CDB 12%", tipo: "Pré-fixado", rating: "BBB", taxa: "12.00%", vencimento: 2027, saldo: 98045.87, ganho: 38045.87, jan: null, fev: null, mar: null, abr: 0.90, mai: 0.99, jun: 0.99, jul: 0.99, ago: 0.99, set: 0.99, out: null, nov: null, dez: null, fgc: "✓"},
+            {ativo: "SOROCABA REFRESCOS - CRA", tipo: "Pré-fixado", rating: "A-", taxa: "11.40%", vencimento: 2031, saldo: 117898.13, ganho: -1926.30, jan: null, fev: null, mar: null, abr: 0, mai: 1.27, jun: 1.27, jul: 1.27, ago: 1.27, set: 1.27, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "ONCOCLINICAS - CRI", tipo: "Pré-fixado", rating: "A-", taxa: "12.10%", vencimento: 2030, saldo: 103028.88, ganho: 4014.21, jan: null, fev: null, mar: null, abr: 0.97, mai: 1.19, jun: 1.19, jul: 1.19, ago: 1.19, set: 1.19, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "BRAVA ENERGIA - Debênture Pré", tipo: "Pré-fixado", rating: "BBB+", taxa: "13.57%", vencimento: 2030, saldo: 135791.05, ganho: 3791.05, jan: null, fev: null, mar: null, abr: 2.55, mai: 1.32, jun: 1.32, jul: 1.32, ago: 1.32, set: 1.32, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "AEGEA SANEAMENTO - Debênture", tipo: "Pré-fixado", rating: "A-", taxa: "14.67%", vencimento: 2031, saldo: 99294.53, ganho: 2810.66, jan: null, fev: null, mar: null, abr: 1.16, mai: 0.92, jun: 0.92, jul: 0.92, ago: 0.92, set: 1.25, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "ORIGEM ENERGIA - Debênture", tipo: "Pré-fixado", rating: "A-", taxa: "12.10%", vencimento: 2035, saldo: 194521.93, ganho: 4401.56, jan: null, fev: null, mar: null, abr: 1.19, mai: 1.30, jun: 1.30, jul: 1.30, ago: 1.30, set: 1.30, out: null, nov: null, dez: null, fgc: ""},
+            {ativo: "BANCO PAN - LF", tipo: "Pré-fixado", rating: "A-", taxa: "18.35%", vencimento: 2026, saldo: 186118.57, ganho: 66118.57, jan: null, fev: null, mar: null, abr: 0.78, mai: 0.86, jun: 0.86, jul: 0.86, ago: 0.86, set: 0.86, out: null, nov: null, dez: null, fgc: ""}
+        ];
+
+        // Cupons recebidos
+        const cuponsData = [
+            {ativo: "SOROCABA REFRESCOS", data: "15/08/25", valor: 7073.30},
+            {ativo: "KALLAS", data: "15/08/25", valor: 1481.29},
+            {ativo: "ORIGEM ENERGIA", data: "25/08/25", valor: 357.44},
+            {ativo: "KALLAS", data: "15/09/25", valor: 1351.62},
+            {ativo: "ELDORADO CELULOSE", data: "18/09/25", valor: 4459.71}
+        ];
+
+        // Evolução mensal - Dados completos do ano
+        const evolucaoData = [
+            {mes: "JAN/25", portfolio: null, cdi: null, percentCdi: null, diferenca: null},
+            {mes: "FEV/25", portfolio: null, cdi: null, percentCdi: null, diferenca: null},
+            {mes: "MAR/25", portfolio: null, cdi: null, percentCdi: null, diferenca: null},
+            {mes: "ABR/25", portfolio: 1.20, cdi: 1.06, percentCdi: 113.2, diferenca: 0.14},
+            {mes: "MAI/25", portfolio: 1.00, cdi: 1.14, percentCdi: 87.7, diferenca: -0.14},
+            {mes: "JUN/25", portfolio: 0.77, cdi: 1.10, percentCdi: 70.0, diferenca: -0.33},
+            {mes: "JUL/25", portfolio: 1.01, cdi: 1.28, percentCdi: 78.9, diferenca: -0.27},
+            {mes: "AGO/25", portfolio: 0.96, cdi: 1.16, percentCdi: 82.8, diferenca: -0.20},
+            {mes: "SET/25", portfolio: 0.94, cdi: 1.22, percentCdi: 77.0, diferenca: -0.28},
+            {mes: "OUT/25", portfolio: null, cdi: null, percentCdi: null, diferenca: null},
+            {mes: "NOV/25", portfolio: null, cdi: null, percentCdi: null, diferenca: null},
+            {mes: "DEZ/25", portfolio: null, cdi: null, percentCdi: null, diferenca: null}
+        ];
+
+        // ===========================================
+        // FUNÇÕES
+        // ===========================================
+        
+        // Criar gráfico de alocação
+        function createAllocationChart() {
+            const ctx = document.getElementById('allocationChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pré-fixado', 'Inflação', 'Pós-fixado', 'Previdência'],
+                    datasets: [{
+                        data: [43.6, 34.0, 18.1, 4.3],
+                        backgroundColor: ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                font: { size: 14 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Calcular valor mensal
+        function calculateMonthlyValue(saldo, monthPercent) {
+            return (saldo * monthPercent / 100).toFixed(2);
+        }
+
+        // Obter classe do rating
+        function getRatingClass(rating) {
+            if (rating.includes('AAA')) return 'rating-aaa';
+            if (rating.includes('AA')) return 'rating-aa';
+            if (rating.includes('A')) return 'rating-a';
+            if (rating.includes('BBB')) return 'rating-bbb';
+            return 'rating-a';
+        }
+
+        // Popular melhores e piores performances
+        function populateBestWorstPerformers() {
+            // Pegar performance do último mês com dados (setembro)
+            const mesAtual = 'set';
+            
+            // Filtrar ativos que têm dados para o mês
+            const ativosComDados = portfolioData.filter(item => item[mesAtual] !== null && item[mesAtual] !== undefined);
+            
+            // Ordenar por performance do mês (decrescente)
+            const sorted = [...ativosComDados].sort((a, b) => b[mesAtual] - a[mesAtual]);
+            
+            // Top 5 melhores
+            const best = sorted.slice(0, 5);
+            const bestContainer = document.getElementById('bestPerformers');
+            bestContainer.innerHTML = '';
+            
+            best.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'position-card';
+                card.style.borderLeftColor = '#22c55e';
+                card.innerHTML = `
+                    <div class="position-info">
+                        <h4>${item.ativo}</h4>
+                        <p>${item.taxa}</p>
+                    </div>
+                    <div class="position-value" style="color: #22c55e;">
+                        +${item[mesAtual].toFixed(2)}%
+                    </div>
+                `;
+                bestContainer.appendChild(card);
+            });
+            
+            // Top 5 piores
+            const worst = sorted.slice(-5).reverse();
+            const worstContainer = document.getElementById('worstPerformers');
+            worstContainer.innerHTML = '';
+            
+            worst.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'position-card';
+                card.style.borderLeftColor = '#ef4444';
+                card.innerHTML = `
+                    <div class="position-info">
+                        <h4>${item.ativo}</h4>
+                        <p>${item.taxa}</p>
+                    </div>
+                    <div class="position-value" style="color: #ef4444;">
+                        ${item[mesAtual] >= 0 ? '+' : ''}${item[mesAtual].toFixed(2)}%
+                    </div>
+                `;
+                worstContainer.appendChild(card);
+            });
+        }
+
+        // Popular tabela de ativos
+        function populateTable() {
+            const tbody = document.getElementById('portfolioBody');
+            tbody.innerHTML = '';
+
+            const meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+            portfolioData.forEach(item => {
+                const row = document.createElement('tr');
+                
+                let monthCells = '';
+                meses.forEach(mes => {
+                    const value = item[mes];
+                    if (value === null || value === undefined) {
+                        monthCells += `<td style="background: #f8f9fa; color: #ccc;">-</td>`;
+                    } else {
+                        const monthValue = calculateMonthlyValue(item.saldo, value);
+                        monthCells += `
+                            <td>
+                                <div class="month-return">
+                                    <span class="month-percent ${value >= 0 ? 'positive' : 'negative'}">${value.toFixed(2)}%</span>
+                                    <span class="month-value">R$ ${monthValue}</span>
+                                </div>
+                            </td>
+                        `;
+                    }
+                });
+
+                row.innerHTML = `
+                    <td><strong>${item.ativo}</strong></td>
+                    <td><span class="tipo-tag">${item.tipo}</span></td>
+                    <td><span class="rating-badge ${getRatingClass(item.rating)}">${item.rating}</span></td>
+                    <td>${item.taxa}</td>
+                    <td>${item.vencimento || '-'}</td>
+                    <td>R$ ${item.saldo.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                    <td class="${item.ganho >= 0 ? 'positive' : 'negative'}">${item.ganho >= 0 ? '+' : ''}R$ ${item.ganho.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                    ${monthCells}
+                    <td>${item.fgc}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Popular cupons
+        function populateCupons() {
+            const list = document.getElementById('cuponsList');
+            list.innerHTML = '';
+
+            cuponsData.forEach(cupom => {
+                const card = document.createElement('div');
+                card.className = 'cupom-card';
+                card.innerHTML = `
+                    <div class="cupom-info">
+                        <div class="cupom-icon">$</div>
+                        <div class="cupom-details">
+                            <h5>${cupom.ativo}</h5>
+                            <p>${cupom.data}</p>
+                        </div>
+                    </div>
+                    <div class="cupom-value">R$ ${cupom.valor.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        // Popular evolução
+        function populateEvolucao() {
+            const tbody = document.getElementById('evolucaoBody');
+            tbody.innerHTML = '';
+
+            evolucaoData.forEach(item => {
+                const row = document.createElement('tr');
+                
+                if (item.portfolio === null) {
+                    row.innerHTML = `
+                        <td><strong>${item.mes}</strong></td>
+                        <td style="background: #f8f9fa; color: #ccc;">-</td>
+                        <td style="background: #f8f9fa; color: #ccc;">-</td>
+                        <td style="background: #f8f9fa; color: #ccc;">-</td>
+                        <td style="background: #f8f9fa; color: #ccc;">-</td>
+                    `;
+                } else {
+                    row.innerHTML = `
+                        <td><strong>${item.mes}</strong></td>
+                        <td class="${item.portfolio >= 0 ? 'positive' : 'negative'}">${item.portfolio.toFixed(2)}%</td>
+                        <td>${item.cdi.toFixed(2)}%</td>
+                        <td>${item.percentCdi.toFixed(1)}%</td>
+                        <td class="${item.diferenca >= 0 ? 'positive' : 'negative'}">${item.diferenca > 0 ? '+' : ''}${item.diferenca.toFixed(2)}%</td>
+                    `;
+                }
+                tbody.appendChild(row);
+            });
+        }
+
+        // Alternar tabs
+        function openTab(evt, tabName) {
+            const tabContents = document.getElementsByClassName('tab-content');
+            for (let i = 0; i < tabContents.length; i++) {
+                tabContents[i].classList.remove('active');
+            }
+
+            const tabs = document.getElementsByClassName('tab');
+            for (let i = 0; i < tabs.length; i++) {
+                tabs[i].classList.remove('active');
+            }
+
+            document.getElementById(tabName).classList.add('active');
+            evt.currentTarget.classList.add('active');
+        }
+
+        // Exportar para Excel
+        function exportToExcel() {
+            let csv = 'Ativo,Tipo,Rating,Taxa,Vencimento,Saldo,Ganho,Jan%,Jan R$,Fev%,Fev R$,Mar%,Mar R$,Abr%,Abr R$,Mai%,Mai R$,Jun%,Jun R$,Jul%,Jul R$,Ago%,Ago R$,Set%,Set R$,Out%,Out R$,Nov%,Nov R$,Dez%,Dez R$,FGC\n';
+            
+            const meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+            
+            portfolioData.forEach(item => {
+                csv += `"${item.ativo}","${item.tipo}","${item.rating}","${item.taxa}","${item.vencimento || ''}",`;
+                csv += `"R$ ${item.saldo.toFixed(2)}","R$ ${item.ganho.toFixed(2)}",`;
+                
+                meses.forEach(mes => {
+                    const value = item[mes];
+                    if (value === null || value === undefined) {
+                        csv += `"-","-",`;
+                    } else {
+                        const monthValue = calculateMonthlyValue(item.saldo, value);
+                        csv += `"${value}%","R$ ${monthValue}",`;
+                    }
+                });
+                
+                csv += `"${item.fgc}"\n`;
+            });
+
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'portfolio_GMC_2025.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', function() {
+            createAllocationChart();
+            populateBestWorstPerformers();
+            populateTable();
+            populateCupons();
+            populateEvolucao();
+        });
+    </script>
+</body>
+</html>
